@@ -1,9 +1,9 @@
-import {historicalReservationText} from './atas-reservas.js?v=20261123-reserva-1';
+import {historicalReservationText} from './atas-reservas.js?v=20261130-complementos-1';
 import {installStandardMarkerHighlight} from './ata-text-highlight.js?v=20261111-marcadores-1';
 import {ataType,ataFilterChoices,filterAtaList} from './atas-list.js?v=20261110-consulta-2';
 import {ordemOf} from './ordem.js?v=20261103-multiplas-1';
 import {canUseStandardText,standardTextDecision} from './ata-standard-text.js?v=20261030-padrao-1';
-import {createHistoricalBatch} from './atas-batch.js?v=20261123-reserva-1';
+import {createHistoricalBatch} from './atas-batch.js?v=20261130-complementos-1';
 import {guardAtaSession} from './ata-session.js';
 import {renderMultiFilter,readMultiFilter} from './multi-filter.js?v=20261103-filtros-1';
 import {escapeHtml as esc,formatDate} from './model.js?v=20261027-atas-4';

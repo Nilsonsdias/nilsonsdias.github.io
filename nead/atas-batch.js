@@ -1,4 +1,4 @@
-import {historicalReservationText} from './atas-reservas.js?v=20261123-reserva-1';
+import {historicalReservationText} from './atas-reservas.js?v=20261130-complementos-1';
 import {renderMultiFilter,readMultiFilter} from './multi-filter.js?v=20261103-filtros-1';
 import {historicalNumberValue,historicalNumberLabel,validHistoricalNumber} from './historical-number.js?v=20261104-complemento-1';
 import {selectionValues} from './filter-selection.js';
