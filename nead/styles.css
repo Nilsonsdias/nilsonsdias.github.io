@@ -74,3 +74,14 @@
 
 /* Confirmação da exclusão em lote do calendário. */
 .button.danger{background:#a33f32;color:#fff;border-color:#a33f32}.button.danger:disabled{opacity:.5;cursor:not-allowed}.calendar-delete-list{max-height:40vh;overflow:auto}.calendar-delete-list td{white-space:normal;overflow-wrap:anywhere}.calendar-dialog [data-delete-error]{color:#a33f32}
+
+/* Resultados dos módulos operacionais: consulta explícita e rolagem contida. */
+.filter-actions{align-self:end}.filter-results-empty{padding:32px 22px}
+.nead-results-scroll{max-height:65vh;max-height:65dvh;overflow:auto;overscroll-behavior:contain;scrollbar-gutter:stable}
+.nead-results-scroll:focus-visible{outline:2px solid var(--teal);outline-offset:-2px}
+.nead-results-scroll .table-scroll{overflow:visible}
+.nead-results-scroll .process-sheet{max-height:none;overflow:visible}
+.nead-results-scroll>.table-scroll>table>thead th{position:sticky;top:0;z-index:2}
+.nead-results-scroll>.process-sheet>table>thead th{top:36px}
+.nead-results-scroll>.process-sheet>table>thead tr:first-child th,.nead-results-scroll>.process-sheet>table>thead th[rowspan]{top:0}
+@media(max-width:700px){.filter-actions{width:100%;justify-content:flex-start}.nead-results-scroll{max-height:60vh;max-height:60dvh}}
