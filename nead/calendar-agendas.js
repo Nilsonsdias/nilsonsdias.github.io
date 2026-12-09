@@ -1,0 +1,24 @@
+import {escapeHtml as esc} from './model.js';
+export const DEFAULT_AGENDA='00000000-0000-0000-0000-000000000001';
+export const safeAgendaColor=value=>/^#[0-9a-f]{6}$/i.test(value||'')?value:'#227d79';
+export function selectedAgendas(agendas,preference){
+ const allowed=agendas.filter(a=>a.ativa!==false&&a.nivel!=='negado').map(a=>a.id);
+ return new Set(preference===null||preference===undefined?allowed:allowed.filter(id=>preference.includes(id)));
+}
+export function agendaActivities(rows,selected){return rows.filter(a=>selected.has(a.agenda_id||DEFAULT_AGENDA));}
+export function writableAgendas(agendas){return agendas.filter(a=>a.ativa!==false&&a.nivel==='escrita');}
+export function agendaChoices(agendas,value='',all=false){return `${all?'<option value="">Todas as agendas</option>':''}${agendas.map(a=>`<option value="${esc(a.id)}" ${a.id===value?'selected':''}>${esc(a.nome)}</option>`).join('')}`;}
+export function renderAgendaSelectors(agendas,selected){return `<fieldset class="calendar-agenda-select"><legend>Agendas que desejo visualizar</legend>${agendas.filter(a=>a.ativa!==false).map(a=>`<label><input type="checkbox" data-calendar-agenda="${esc(a.id)}" ${selected.has(a.id)?'checked':''}><i style="background:${safeAgendaColor(a.cor)}" aria-hidden="true"></i>${esc(a.nome)}</label>`).join('')||'<span>Nenhuma agenda liberada.</span>'}<span class="table-sub" role="status" id="calendar-preference-status">A seleção altera apenas a visualização.</span></fieldset>`;}
+export function renderAgendasAdmin(data,agenda={}){
+ const levels={'':'Padrão da agenda',negado:'Sem acesso',leitura:'Consultar',escrita:'Cadastrar e editar'};
+ const acl=new Map((data.acessos||[]).filter(x=>x.agenda_id===agenda.id).map(x=>[x.email,x.nivel]));
+ return `<div class="page-heading"><div><span class="eyebrow">GESTÃO NEAD · UNIVEL</span><h1>Agendas e permissões</h1><p>Agendas independentes, exibidas na mesma grade conforme a seleção do usuário.</p></div><button class="button secondary" data-cal="activities">Voltar às atividades</button></div>
+ <section class="panel panel-body"><h2>Agendas cadastradas</h2><div class="table-scroll"><table><thead><tr><th>Nome</th><th>Situação</th><th>Acesso padrão</th><th>Ação</th></tr></thead><tbody>${data.agendas.map(a=>`<tr><td><i class="calendar-swatch" style="background:${safeAgendaColor(a.cor)}"></i>${esc(a.nome)}</td><td>${a.ativa?'Ativa':'Desativada'}</td><td>${a.politica==='herdar'?'Permissões do módulo':'Somente liberações individuais'}</td><td><button class="text-button" data-cal="edit-agenda" data-id="${esc(a.id)}">Editar agenda e permissões</button></td></tr>`).join('')}</tbody></table></div></section>
+ <form class="panel panel-body form-grid" data-calendar-form="agenda" data-id="${esc(agenda.id||'')}" data-revision="${agenda.revisao||0}"><h2 class="form-actions">${agenda.id?'Editar agenda':'Nova agenda'}</h2>
+ <label class="field">Nome da agenda<input name="nome" required maxlength="100" value="${esc(agenda.nome||'')}"></label>
+ <label class="field">Cor de identificação<input name="cor" type="color" value="${safeAgendaColor(agenda.cor)}"></label>
+ <label class="field">Situação<select name="ativa"><option value="true" ${agenda.ativa!==false?'selected':''}>Ativa</option><option value="false" ${agenda.ativa===false?'selected':''}>Desativada</option></select></label>
+ <label class="field">Acesso padrão<select name="politica"><option value="restrita" ${agenda.politica!=='herdar'?'selected':''}>Somente liberações individuais</option><option value="herdar" ${agenda.politica==='herdar'?'selected':''}>Herdar permissões do módulo Calendário</option></select></label>
+ <div class="form-actions"><h3>Permissões por usuário</h3><p>Administradores mantêm a gestão. “Cadastrar e editar” também exige permissão de escrita no módulo Calendário em Usuários e acessos; perfis de Consulta permanecem somente leitura. Desativar oculta a agenda para os demais usuários e impede novas gravações, preservando os compromissos.</p><div class="table-scroll calendar-access-list"><table><thead><tr><th>E-mail previamente cadastrado</th><th>Permissão nesta agenda</th></tr></thead><tbody>${(data.usuarios||[]).map((u,i)=>`<tr><td><label for="agenda-access-${i}">${esc(u.email)}</label></td><td><select id="agenda-access-${i}" data-agenda-access="${esc(u.email)}">${Object.entries(levels).map(([k,label])=>`<option value="${k}" ${(acl.get(u.email)||'')===k?'selected':''}>${label}</option>`).join('')}</select></td></tr>`).join('')||'<tr><td colspan="2">Nenhum usuário previamente cadastrado.</td></tr>'}</tbody></table></div></div>
+ <div class="form-actions"><button class="button primary" type="submit">${agenda.id?'Salvar agenda e permissões':'Criar agenda'}</button> <button class="button secondary" type="button" data-cal="agendas">Nova agenda</button></div></form>`;
+}

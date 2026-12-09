@@ -85,3 +85,13 @@
 .nead-results-scroll>.process-sheet>table>thead th{top:36px}
 .nead-results-scroll>.process-sheet>table>thead tr:first-child th,.nead-results-scroll>.process-sheet>table>thead th[rowspan]{top:0}
 @media(max-width:700px){.filter-actions{width:100%;justify-content:flex-start}.nead-results-scroll{max-height:60vh;max-height:60dvh}}
+
+/* Agendas internas: seleção de visualização e administração de acessos. */
+.calendar-agenda-select{display:flex;align-items:center;gap:14px;flex-wrap:wrap;border:1px solid #dce5e8;border-radius:10px;margin:12px 0;padding:12px 16px;background:#fff}
+.calendar-agenda-select legend{font-size:.8rem;color:#536c79;padding:0 6px}
+.calendar-agenda-select label{display:flex;align-items:center;gap:7px;cursor:pointer}
+.calendar-agenda-select input{accent-color:#227d79;width:16px;height:16px}
+.calendar-agenda-select i{width:10px;height:10px;border-radius:50%;display:inline-block}
+.calendar-agenda-filter{max-width:360px;margin-bottom:18px}
+.calendar-access-list{max-height:45vh;overflow:auto}
+.calendar-access-list select{min-width:210px;padding:9px 12px;border:1px solid #dce5e8;border-radius:8px;color:#173849;background:#fff;font:inherit}
