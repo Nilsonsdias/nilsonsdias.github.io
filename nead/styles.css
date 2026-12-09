@@ -95,3 +95,29 @@
 .calendar-agenda-filter{max-width:360px;margin-bottom:18px}
 .calendar-access-list{max-height:45vh;overflow:auto}
 .calendar-access-list select{min-width:210px;padding:9px 12px;border:1px solid #dce5e8;border-radius:8px;color:#173849;background:#fff;font:inherit}
+
+/* Identidade Univel EAD e controles exclusivos da Agenda NEAD. */
+.sidebar{background:#073247;color:#eaf5fa}
+.sidebar .brand{display:flex;flex-direction:column;align-items:center;gap:9px;padding:0 0 27px}
+.sidebar .brand-logo{display:block;width:177px;max-width:100%;height:auto;object-fit:contain}
+.sidebar .brand-sub{margin:0;font-size:10px;letter-spacing:2.4px;font-weight:700;color:#edf8fc;opacity:1}
+.sidebar .nav-group-toggle{color:#d7edf6}
+.sidebar .nav-subitems{border-left-color:#ffffff24}
+.sidebar .nav-item{color:#bdd6e2}
+.sidebar .nav-item:hover{background:#00a6db12;color:#fff}
+.sidebar .nav-item.active{color:#fff;background:#00a6db20;box-shadow:inset 3px 0 #ffcb04}
+.sidebar .nav-item.active svg{color:#48caed}
+.sidebar .environment{border-color:#ffffff20;background:#ffffff04}
+.sidebar .environment b{color:#d6eaf2}.sidebar .environment p{color:#aac7d5}
+.sidebar .dot{background:#ffcb04}.sidebar .operator-role,.sidebar .logout{color:#a6c7d7}
+.calendar-pair>.calendar-agenda-select{grid-area:filters;margin:0;background:#f6fafc;border-color:#dbe8ee;gap:11px 16px;padding:10px 12px;min-width:0}
+.calendar-pair>.calendar-agenda-select legend{font-size:12px;font-weight:600;color:#355466}
+.calendar-pair>.calendar-agenda-select label{font-size:12px;font-weight:500}
+.calendar-pair #calendar-preference-status{flex-basis:100%;font-size:10px}
+.calendar-card[data-source="nead"]>.calendar-legend{padding:16px 20px;margin:0;border-top:1px solid #e0e7e9;background:#fbfcfd;gap:10px 16px;font-size:11px}
+.calendar-card[data-source="nead"]>.calendar-legend:before{content:'Grupos de atividades';flex-basis:100%;font-size:10px;font-weight:700;letter-spacing:.5px;color:#607a89;margin-bottom:2px}
+
+.calendar-pair{align-items:start;grid-template-areas:". filters" "google nead";row-gap:14px}
+.calendar-pair>[data-source="google"]{grid-area:google}
+.calendar-pair>[data-source="nead"]{grid-area:nead}
+@media(max-width:1100px){.calendar-pair{grid-template-areas:"google" "filters" "nead"}}
