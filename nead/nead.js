@@ -1,4 +1,4 @@
-import {meetingEvents,agendaAnchor,renderMeetingCalendar,renderMeetingDetails} from './agenda-calendar.js?v=20261215-central-1';
+import {meetingEvents,agendaAnchor,renderMeetingCalendar,renderMeetingDetails} from './agenda-calendar.js?v=20261215-acoes-1';
 import {today as calendarToday,moveDate as calendarMove,formatDay as calendarFormatDay} from './calendar-model.js?v=20261117-calendarios-1';
 import {ordensDados,ordensOf,ordemOf,compareOrdens} from './ordem.js?v=20261103-multiplas-1';
 import {displayTurma,turmaForSave} from './turma.js?v=20261103-turma-1';
@@ -163,12 +163,20 @@ export function installNead({state,rpc,renderView,notify,openRecord,createAta,in
   if(view==='auditoria')box.innerHTML=table(['Data','Operador','Registro','Campo','Antes','Depois'],rows.map(r=>`<tr><td>${esc(new Date(r.criado_em).toLocaleString('pt-BR'))}</td><td>${esc(r.operador||'Sistema')}</td><td>${esc(r.entidade)}<div class="table-sub">${esc(r.registro)}</div></td><td>${esc(r.campo)}</td><td class="log-value">${esc(JSON.stringify(r.anterior))}</td><td class="log-value">${esc(JSON.stringify(r.novo))}</td></tr>`).join(''));
   if(view!=='painel'){const currentFooter=document.querySelector('#main .table-footer');if(currentFooter)currentFooter.outerHTML=footer();}
  }
+ function meetingRescheduleFields(r){return field('data_local','Nova data',r.data_local,'date','required')+field('hora_local','Novo horário',r.hora_local.slice(0,5),'time','required')+field('link_externo','Link externo informado',r.link_externo,'url')+'<div class="form-actions notice">A alteração será aplicada a todas as ofertas desta reunião.</div>';}
  function showMeetingDetails(rows,title){
   document.querySelector('#agenda-meeting-dialog')?.close();
-  const dialog=document.createElement('dialog');dialog.id='agenda-meeting-dialog';dialog.className='calendar-dialog agenda-meeting-dialog';dialog.setAttribute('aria-labelledby','agenda-meeting-title');dialog.innerHTML=renderMeetingDetails(rows,title);document.querySelector('#main').append(dialog);
-  dialog.querySelectorAll('[data-agenda-close]').forEach(b=>b.addEventListener('click',()=>dialog.close()));
-  dialog.addEventListener('click',e=>{if(e.target===dialog){const rect=dialog.getBoundingClientRect();if(e.clientX<rect.left||e.clientX>rect.right||e.clientY<rect.top||e.clientY>rect.bottom)dialog.close();}});
-  dialog.addEventListener('close',()=>dialog.remove(),{once:true});dialog.showModal();
+  const dialog=document.createElement('dialog');dialog.id='agenda-meeting-dialog';dialog.className='calendar-dialog agenda-meeting-dialog';dialog.setAttribute('aria-labelledby','agenda-meeting-title');
+  const details=()=>{delete dialog.dataset.editing;dialog.innerHTML=renderMeetingDetails(rows,title,{renderActions:r=>renderAgendaActions(r,write('agenda'),{detail:true})});};
+  const canClose=()=>!state.busy&&(!dialog.dataset.editing||!state.dirty||confirm('Descartar alterações não salvas do reagendamento?'));
+  dialog.addEventListener('click',e=>{
+   if(e.target.closest('[data-agenda-back]')){if(canClose()){state.dirty=false;ns.editing=null;details();}return;}
+   if(e.target.closest('[data-agenda-close]')){if(canClose())dialog.close();return;}
+   if(e.target===dialog){const rect=dialog.getBoundingClientRect();if((e.clientX<rect.left||e.clientX>rect.right||e.clientY<rect.top||e.clientY>rect.bottom)&&canClose())dialog.close();}
+  });
+  dialog.addEventListener('cancel',e=>{if(!canClose())e.preventDefault();});
+  dialog.addEventListener('close',()=>{if(dialog.dataset.editing){ns.editing=null;state.dirty=false;}dialog.remove();},{once:true});
+  details();document.querySelector('#main').append(dialog);dialog.showModal();
  }
  function processFields(p,disabled=false){return processFieldSpecs(p,peopleOptions()).map(s=>processControl(s,disabled?'disabled':'')).join('');}
  function showForm(title,content,kind,record=null){
@@ -188,7 +196,7 @@ export function installNead({state,rpc,renderView,notify,openRecord,createAta,in
  invalidateResults();return;
  }if(e.target.name==='arquivo'){ns.preview=null;document.querySelector('#import-preview').textContent='';const f=e.target.files[0];document.querySelector('#import-sheet-label').hidden=true;if(f&&/\.xlsx$/i.test(f.name)){try{ns.workbook=await readWorkbook(f);ns.workbookFile=f.name+':'+f.size+':'+f.lastModified;document.querySelector('#import-sheet').innerHTML=ns.workbook.map((s,i)=>`<option value="${i}">${esc(s.name)}</option>`).join('');document.querySelector('#import-sheet-label').hidden=false;}catch(error){handleError(error);}}}if(e.target.id==='grade-stage'){if(state.dirty&&!confirm('Descartar alterações da grade?')){e.target.value=ns.stage||'producao';return;}state.dirty=false;ns.stage=e.target.value;updateResults();}});
  document.querySelector('#app').addEventListener('click',async e=>{
-  const el=e.target.closest('[data-nead]');if(!el||el.disabled||state.busy)return;const action=el.dataset.nead,r=ns.rows.find(x=>x.id===el.dataset.id);
+  const el=e.target.closest('[data-nead]');if(!el||el.disabled||state.busy)return;const action=el.dataset.nead,r=ns.rows.find(x=>x.id===el.dataset.id);let agendaBusy=false;const actionDialog=el.closest('#agenda-meeting-dialog');
   try{
    if(['refresh','back','previous','next'].includes(action)){if(state.dirty&&!confirm('Descartar alterações não salvas?'))return;state.dirty=false;ns.drafts.clear();if(action==='previous')ns.page=Math.max(0,ns.page-1);if(action==='next')ns.page++;if(['previous','next'].includes(action)&&allViews.includes(state.view))return render();return load(state.view);}
    if(action.startsWith('agenda-calendar-')){
@@ -216,10 +224,14 @@ export function installNead({state,rpc,renderView,notify,openRecord,createAta,in
     await finishProcesses(changes);return load(state.view);
    }
    if(action==='meeting-ata'){if(r.ata_id)return openRecord(r.ata_id);if(permission('atas')!=='escrita')return notify('Seu perfil permite consultar atas existentes.',true);return createAta(r.id);}
-   if(action==='agenda-reagendar')return showForm('Reagendar reunião compartilhada',field('data_local','Nova data',r.data_local,'date','required')+field('hora_local','Novo horário',r.hora_local.slice(0,5),'time','required')+field('link_externo','Link externo informado',r.link_externo,'url')+'<div class="form-actions notice">A alteração será aplicada a todas as ofertas desta reunião.</div>','agenda',r);
-   if(action.startsWith('agenda-')){if(action==='agenda-sincronizar'||action==='agenda-cancelar'&&r.status==='cancelada'){const current=agendaState(r);if(!current.pending)return notify('Não há pendências para esta reunião.');if(current.processing||current.manual)return notify(current.processing?'Operação em processamento. Atualize para conferir o resultado.':'Confira a execução anterior antes de repetir o envio.',true);}if(!confirm('Confirmar esta operação para todas as ofertas da reunião? A ação poderá atualizar a agenda e enviar uma comunicação consolidada.'))return;el.disabled=true;const result=await mutate('agenda',action.slice(7),{id:r.id,revisao:r.revisao,confirmar_efeitos:true});if(result.sem_pendencias){notify('Nenhuma pendência de agenda para sincronizar.');return load(state.view);}try{await invokeGoogle({reuniao_id:result.id,revisao:result.revisao,acao:action.slice(7)==='cancelar'?'cancelar':action.slice(7)==='reenviar'?'reenviar':'sincronizar',confirmar:true});notify('Agenda e comunicação confirmadas.');}catch(error){notify('Solicitação pendente: '+error.message,true);}return load(state.view);}
+   if(action.startsWith('agenda-')&&(!r||!write('agenda')||!agendaState(r).actions.includes(action.slice(7))))throw Error('Seu acesso ou a situação atual da reunião não permite esta ação. Atualize a Central.');
+   if(action==='agenda-reagendar'){
+    if(actionDialog){ns.editing={kind:'agenda',record:r};state.dirty=false;actionDialog.dataset.editing='true';actionDialog.innerHTML='<div class="agenda-dialog-heading"><h2 id="agenda-meeting-title">Reagendar reunião compartilhada</h2><button type="button" class="button secondary" data-agenda-close aria-label="Fechar reagendamento">✕</button></div><p>'+esc(r.disciplina)+'</p><form id="nead-edit-form" class="form-grid">'+meetingRescheduleFields(r)+'<div class="form-actions"><div id="nead-form-error" role="alert"></div><button type="button" class="button secondary" data-agenda-back>Voltar aos detalhes</button><button type="submit" class="button primary">Confirmar reagendamento</button></div></form>';return;}
+    return showForm('Reagendar reunião compartilhada',meetingRescheduleFields(r),'agenda',r);
+   }
+   if(action.startsWith('agenda-')){if(action==='agenda-sincronizar'||action==='agenda-cancelar'&&r.status==='cancelada'){const current=agendaState(r);if(!current.pending)return notify('Não há pendências para esta reunião.');if(current.processing||current.manual)return notify(current.processing?'Operação em processamento. Atualize para conferir o resultado.':'Confira a execução anterior antes de repetir o envio.',true);}if(!confirm('Confirmar esta operação para todas as ofertas da reunião? A ação poderá atualizar a agenda e enviar uma comunicação consolidada.'))return;state.busy=true;agendaBusy=true;actionDialog?.querySelectorAll('button').forEach(b=>b.disabled=true);el.disabled=true;const result=await mutate('agenda',action.slice(7),{id:r.id,revisao:r.revisao,confirmar_efeitos:true});if(result.sem_pendencias){notify('Nenhuma pendência de agenda para sincronizar.');return load(state.view);}try{await invokeGoogle({reuniao_id:result.id,revisao:result.revisao,acao:action.slice(7)==='cancelar'?'cancelar':action.slice(7)==='reenviar'?'reenviar':'sincronizar',confirmar:true});notify('Agenda e comunicação confirmadas.');}catch(error){notify('Solicitação pendente: '+error.message,true);}return load(state.view);}
    if(action==='confirm-import'){if(!ns.preview?.valido)throw Error('Corrija os erros e pré-valide novamente.');if(ns.importRows.unknownHeaders?.length&&!document.querySelector('#ack-unknown')?.checked)throw Error('Confirme as colunas adicionais que serão ignoradas.');el.disabled=true;const result=await mutate('importacoes','confirmar',{tipo:ns.importType,linhas:ns.importRows});ns.preview=null;document.querySelector('#import-preview').textContent=`Importação confirmada: ${result.linhas} linhas. ${result.novos} novos registros.`;notify('Importação concluída.');}
-  }catch(error){handleError(error);}finally{if(el.isConnected)el.disabled=false;}
+  }catch(error){handleError(error);}finally{if(agendaBusy){state.busy=false;actionDialog?.querySelectorAll('button').forEach(b=>b.disabled=false);}if(el.isConnected)el.disabled=false;}
  });
  document.querySelector('#app').addEventListener('submit',async e=>{
   const form=e.target;if(!form.matches('#nead-edit-form,.process-form,#allocation-form,#import-form'))return;e.preventDefault();if(state.busy)return;state.busy=true;const submit=form.querySelector('[type="submit"]');if(submit)submit.disabled=true;
@@ -247,15 +259,15 @@ export function parseDelimited(text){
 export {mapImport};
 /* importação com aliases e diagnóstico compartilhado */
 
-export function renderAgendaActions(r,canWrite){
+export function renderAgendaActions(r,canWrite,{detail=false}={}){
  if(!canWrite)return '';
  const state=agendaState(r);
- return state.actions.map(action=>{
+ return state.actions.filter(action=>!detail||['reagendar','reenviar','cancelar'].includes(action)&&r.status!=='cancelada').map(action=>{
   const retry=action==='sincronizar'||action==='cancelar'&&r.status==='cancelada';
   const blocked=retry&&(state.processing||state.manual);
   const reason=state.processing?'Operação em processamento. Atualize para conferir o resultado.':'Confira a execução anterior antes de repetir o envio.';
   const title={reagendar:'Reagendar',reenviar:'Reenviar comunicação',sincronizar:'Reprocessar envios pendentes',cancelar:r.status==='cancelada'?'Confirmar cancelamento externo':'Cancelar'}[action];
-  return '<button class="text-button" data-nead="agenda-'+action+'" data-id="'+esc(r.id)+'"'+(blocked?' disabled title="'+esc(reason)+'"':'')+'>'+title+'</button>';
+  return '<button type="button" class="'+(detail?'button '+(action==='reagendar'?'primary':action==='cancelar'?'danger':'secondary'):'text-button')+'" data-nead="agenda-'+action+'" data-id="'+esc(r.id)+'"'+(blocked?' disabled title="'+esc(reason)+'"':'')+'>'+title+'</button>';
  }).join('');
 }
 
