@@ -1,3 +1,5 @@
+import {meetingEvents,agendaAnchor,renderMeetingCalendar,renderMeetingDetails} from './agenda-calendar.js?v=20261215-central-1';
+import {today as calendarToday,moveDate as calendarMove,formatDay as calendarFormatDay} from './calendar-model.js?v=20261117-calendarios-1';
 import {ordensDados,ordensOf,ordemOf,compareOrdens} from './ordem.js?v=20261103-multiplas-1';
 import {displayTurma,turmaForSave} from './turma.js?v=20261103-turma-1';
 import {renderMultiFilter,readMultiFilter} from './multi-filter.js?v=20261103-filtros-1';
@@ -46,7 +48,7 @@ export function renderProcessGrid(rows,{stage='',draft=p=>p,people={},canWrite=(
 
 export function userAccessStatus(r){if(!r.usuario_id)return r.ativo?'Pré-cadastrado · aguardando primeiro login':'Pré-cadastro suspenso';if(!r.email_confirmed_at)return r.pre_cadastro_id?(r.ativo?'Pré-cadastrado · e-mail não confirmado':'Pré-cadastro suspenso'):'E-mail não confirmado';return r.ativo?'Ativo':'Sem acesso';}
 export function installNead({state,rpc,renderView,notify,openRecord,createAta,invokeGoogle,refreshAccess,onPainel}){
- const ns={rows:[],people:[],view:null,page:0,search:'',filters:{},editing:null,importRows:[],preview:null,loading:0,drafts:new Map(),processMode:'resumo',resultsReady:false,allocationSelection:new Set()};
+ const ns={rows:[],people:[],view:null,page:0,search:'',filters:{},editing:null,importRows:[],preview:null,loading:0,drafts:new Map(),processMode:'resumo',resultsReady:false,allocationSelection:new Set(),calendarAnchor:calendarToday(),calendarMode:'month'};
  const permission=m=>state.permissions?.[m==='grade'?'processos':m]||'negado';
  const write=m=>permission(m)==='escrita';
  const allViews=['painel','ofertas','pessoas','processos','grade','alocacao','agenda'];
@@ -55,7 +57,7 @@ export function installNead({state,rpc,renderView,notify,openRecord,createAta,in
  async function syncProcesses(ids){const meetings=await rpc('nead_reunioes_processos',{p_processos:ids});for(const meeting of meetings)await invokeGoogle({reuniao_id:meeting.id,revisao:meeting.revisao,acao:meeting.acao||'sincronizar',confirmar:true});return meetings.length;}
  const peopleOptions=()=>Object.fromEntries([['','Selecione'],...ns.people.filter(p=>p.ativo).map(p=>[p.id,p.nome_completo])]);
  async function load(view,reset=false){
-  if(reset){ns.page=0;ns.search='';ns.filters={};ns.resultsReady=false;ns.allocationSelection.clear();ns.drafts.clear();state.dirty=false;}ns.editing=null;ns.view=view;const seq=++ns.loading;
+  if(reset){ns.calendarAnchor=calendarToday();ns.calendarMode='month';ns.page=0;ns.search='';ns.filters={};ns.resultsReady=false;ns.allocationSelection.clear();ns.drafts.clear();state.dirty=false;}ns.editing=null;ns.view=view;const seq=++ns.loading;
   const main=document.querySelector('#main');main.innerHTML='<div class="panel loading-panel">Carregando Gestão NEAD…</div>';
   try{const target=view==='grade'?'processos':view;let loadedRows=await query(target,{pagina:allViews.includes(view)?0:ns.page});if(allViews.includes(view)){let page=1,lastSize=loadedRows.length;while(lastSize===500){if(seq!==ns.loading||state.view!==view)return;const next=await query(target,{pagina:page++});lastSize=next.length;loadedRows.push(...next);}loadedRows=[...new Map(loadedRows.map(r=>[r.id,r])).values()];}if(seq!==ns.loading||state.view!==view)return;ns.rows=loadedRows;
    if(['alocacao','processos','grade'].includes(view)||view==='painel'&&permission('processos')!=='negado')ns.people=await query(view==='alocacao'?'alocacao':'processos',{catalogo_pessoas:true});
@@ -68,7 +70,7 @@ export function installNead({state,rpc,renderView,notify,openRecord,createAta,in
  const footer=()=>allViews.includes(ns.view)&&!ns.resultsReady?'<div class="table-footer"><span>Aguardando aplicação dos filtros.</span></div>':`<div class="table-footer"><span>Página ${ns.page+1} · ${allViews.includes(ns.view)?filtered().length:ns.rows.length} registros ${allViews.includes(ns.view)?'filtrados':'carregados'}</span><div class="actions"><button class="button secondary" data-nead="previous" ${ns.page?'':'disabled'}>Anterior</button><button class="button secondary" data-nead="next" ${(allViews.includes(ns.view)?(ns.page+1)*500<filtered().length:ns.rows.length===500)?'':'disabled'}>Próxima</button></div></div>`;
  function filtered(){return filterRows(ns.rows,ns.search,ns.filters);}
  function filterActions(){return '<div class="actions filter-actions"><button type="button" class="button primary" data-nead="apply-filters">Aplicar filtros</button><button type="button" class="button secondary" data-nead="clear-filters">Limpar filtros</button></div>';}
- function applyFilters(){captureDrafts();ns.resultsReady=true;ns.page=0;updateResults();}
+ function applyFilters(){captureDrafts();ns.resultsReady=true;ns.page=0;if(ns.view==='agenda')ns.calendarAnchor=agendaAnchor(filtered(),ns.calendarAnchor,ns.calendarMode);updateResults();}
  function invalidateResults(){ns.resultsReady=false;ns.page=0;updateResults();}
  function refreshFooter(){const current=document.querySelector('#main .table-footer');if(current)current.outerHTML=footer();}
 
@@ -126,7 +128,7 @@ export function installNead({state,rpc,renderView,notify,openRecord,createAta,in
   if(view==='pessoas')body=heading('Pessoas','Cadastro mestre de docentes e mediadores pedagógicos, identificado pelo CPF.',(write('pessoas')?'<button class="button primary" data-nead="new">Nova pessoa</button>':'')+(write('pessoas')&&write('importacoes')?'<button class="button secondary" data-nead="open-import" data-type="pessoas">Importar pessoas</button>':''))+`<section class="panel">${filters()}<div id="nead-results"></div>${footer()}</section>`;
   if(['processos','grade'].includes(view))body=heading('Gestão dos Processos','Acompanhe as cinco etapas e edite várias ofertas em um único lote.',`<div class="segmented" aria-label="Visualização dos processos"><button class="button ${ns.processMode==='resumo'?'primary':'secondary'}" data-nead="process-mode" data-mode="resumo" aria-pressed="${ns.processMode==='resumo'}">Acompanhamento</button><button class="button ${ns.processMode==='edicao'?'primary':'secondary'}" data-nead="process-mode" data-mode="edicao" aria-pressed="${ns.processMode==='edicao'}">Edição em lote</button></div>${ns.processMode==='edicao'&&write('processos')?'<button class="button primary" data-nead="save-grade">Salvar alterações do lote</button>':''}`)+`<section class="panel">${filters()}<p class="section-note" id="draft-count">${ns.drafts.size} processo(s) com alterações não salvas. As edições são preservadas ao filtrar.</p><div id="nead-results"></div>${footer()}</section>`;
   if(view==='alocacao')body=heading('Alocação de pessoas','Uma pessoa pode atuar em diferentes papéis e ofertas.')+(write(view)?`<form id="allocation-form" class="panel panel-body form-grid">${select('pessoa_id','Pessoa ativa',peopleOptions(),'','required')}${select('papel','Papel na oferta',{docente:'Docente',mediador:'Mediador Pedagógico'},'mediador')}<label class="field">Modo<select name="substituir"><option value="false">Adicionar participante</option><option value="true">Substituir participantes deste papel</option></select></label><div class="field"><span>Ofertas selecionadas abaixo</span><button class="button primary" type="submit">Salvar alocação</button></div></form>`:'')+`<section class="panel">${filters()}<div id="nead-results"></div>${footer()}</section>`;
-  if(view==='agenda')body=heading('Central de agendamentos','Alinhamentos e revisões compartilhados em uma única reunião.')+'<div class="notice">As ações usam nead@univel.br. Alterações pendentes só estão concluídas quando a agenda e a comunicação forem confirmadas.</div><section class="panel">'+agendaFilters()+'<div id="nead-results"></div>'+footer()+'</section>';
+  if(view==='agenda')body=heading('Central de agendamentos','Alinhamentos e revisões compartilhados em uma única reunião.')+'<div class="notice">As ações usam nead@univel.br. Alterações pendentes só estão concluídas quando a agenda e a comunicação forem confirmadas.</div><section class="panel">'+agendaFilters()+'</section><div id="agenda-calendar"></div><section class="panel"><div class="panel-head"><h2>Reuniões relacionadas</h2></div><div id="nead-results"></div>'+footer()+'</section>';
   if(view==='usuarios')body=heading('Usuários e acessos','Cadastre o e-mail antes do primeiro login e defina perfil e permissões.',write('usuarios')?'<button class="button primary" data-nead="new-user">Pré-cadastrar usuário</button>':'')+'<section class="panel"><div id="nead-results"></div>'+footer()+'</section>';
   if(view==='auditoria')body=heading('Auditoria operacional','Alterações por campo, com identificação do operador autenticado.')+'<section class="panel"><div id="nead-results"></div>'+footer()+'</section>';
   if(view==='importacoes')body=heading('Importações','Pré-valide o arquivo antes de confirmar a gravação. Até 500 linhas por lote.')+`<section class="panel panel-body"><form id="import-form" class="form-grid">${select('tipo','Base a importar',{pessoas:'Pessoas',ofertas:'Ofertas'},'pessoas')}<label class="field">Arquivo CSV, TSV ou XLSX<input name="arquivo" type="file" accept=".csv,.tsv,.txt,.xlsx" required></label><label class="field" id="import-sheet-label" hidden>Aba do XLSX<select id="import-sheet"></select></label><button class="button secondary" type="submit">Pré-validar arquivo</button></form><p class="section-note">Pessoas: CPF, NOME_COMPLETO, TELEFONE, EMAIL, STATUS. Ofertas: ID_OFERTA (opcional), CURSO, TURMA, MATRIZ, ORDEM_DISCIPLINA, DISCIPLINA e datas acadêmicas. Selecione a aba ao usar XLSX ou exporte como CSV. Os cabeçalhos originais são reconhecidos.</p><div id="import-preview"></div></section>`;
@@ -139,6 +141,7 @@ export function installNead({state,rpc,renderView,notify,openRecord,createAta,in
   const box=document.querySelector('#nead-results');if(!box)return;
   const gated=allViews.includes(ns.view);box.classList.toggle('nead-results-scroll',gated&&ns.resultsReady);
   document.querySelectorAll('[data-nead="csv"],[data-nead="csv-mediadores"]').forEach(button=>button.disabled=gated&&!ns.resultsReady);
+  const calendarBox=document.querySelector('#agenda-calendar');if(calendarBox)calendarBox.innerHTML=ns.resultsReady?renderMeetingCalendar(filtered(),{anchor:ns.calendarAnchor,mode:ns.calendarMode}):'';
   if(gated&&!ns.resultsReady){ns.groups=[];box.innerHTML='<div class="empty filter-results-empty" role="status"><h3>Aplique os filtros para visualizar os resultados</h3><p>Escolha os critérios e clique em Aplicar filtros. Para consultar todos os registros, aplique sem selecionar opções.</p></div>';refreshFooter();return;}
   const allRows=filtered(),view=ns.view,rows=view==='painel'?allRows:allViews.includes(view)?allRows.slice(ns.page*500,(ns.page+1)*500):allRows;
   if(view==='alocacao'){const visible=new Set(rows.map(r=>r.id));ns.allocationSelection=new Set([...ns.allocationSelection].filter(id=>visible.has(id)));}
@@ -159,6 +162,13 @@ export function installNead({state,rpc,renderView,notify,openRecord,createAta,in
   if(view==='usuarios')box.innerHTML=table(['Conta','Perfil','Situação','Ação'],rows.map(r=>`<tr><td>${esc(r.email)}</td><td>${esc(roles[r.perfil]||'Aguardando autorização')}</td><td>${esc(userAccessStatus(r))}</td><td><button class="row-open" data-nead="edit-user" data-id="${r.id}">Definir acesso</button></td></tr>`).join(''));
   if(view==='auditoria')box.innerHTML=table(['Data','Operador','Registro','Campo','Antes','Depois'],rows.map(r=>`<tr><td>${esc(new Date(r.criado_em).toLocaleString('pt-BR'))}</td><td>${esc(r.operador||'Sistema')}</td><td>${esc(r.entidade)}<div class="table-sub">${esc(r.registro)}</div></td><td>${esc(r.campo)}</td><td class="log-value">${esc(JSON.stringify(r.anterior))}</td><td class="log-value">${esc(JSON.stringify(r.novo))}</td></tr>`).join(''));
   if(view!=='painel'){const currentFooter=document.querySelector('#main .table-footer');if(currentFooter)currentFooter.outerHTML=footer();}
+ }
+ function showMeetingDetails(rows,title){
+  document.querySelector('#agenda-meeting-dialog')?.close();
+  const dialog=document.createElement('dialog');dialog.id='agenda-meeting-dialog';dialog.className='calendar-dialog agenda-meeting-dialog';dialog.setAttribute('aria-labelledby','agenda-meeting-title');dialog.innerHTML=renderMeetingDetails(rows,title);document.querySelector('#main').append(dialog);
+  dialog.querySelectorAll('[data-agenda-close]').forEach(b=>b.addEventListener('click',()=>dialog.close()));
+  dialog.addEventListener('click',e=>{if(e.target===dialog){const rect=dialog.getBoundingClientRect();if(e.clientX<rect.left||e.clientX>rect.right||e.clientY<rect.top||e.clientY>rect.bottom)dialog.close();}});
+  dialog.addEventListener('close',()=>dialog.remove(),{once:true});dialog.showModal();
  }
  function processFields(p,disabled=false){return processFieldSpecs(p,peopleOptions()).map(s=>processControl(s,disabled?'disabled':'')).join('');}
  function showForm(title,content,kind,record=null){
@@ -181,6 +191,16 @@ export function installNead({state,rpc,renderView,notify,openRecord,createAta,in
   const el=e.target.closest('[data-nead]');if(!el||el.disabled||state.busy)return;const action=el.dataset.nead,r=ns.rows.find(x=>x.id===el.dataset.id);
   try{
    if(['refresh','back','previous','next'].includes(action)){if(state.dirty&&!confirm('Descartar alterações não salvas?'))return;state.dirty=false;ns.drafts.clear();if(action==='previous')ns.page=Math.max(0,ns.page-1);if(action==='next')ns.page++;if(['previous','next'].includes(action)&&allViews.includes(state.view))return render();return load(state.view);}
+   if(action.startsWith('agenda-calendar-')){
+    if(state.view!=='agenda'||!ns.resultsReady)return;
+    const rows=filtered();
+    if(action==='agenda-calendar-detail'){const meeting=rows.find(x=>x.id===el.dataset.id);if(meeting)return showMeetingDetails([meeting]);return;}
+    if(action==='agenda-calendar-day'){const meetings=meetingEvents(rows).filter(x=>x.start.slice(0,10)===el.dataset.day).map(x=>x.record);if(meetings.length)return showMeetingDetails(meetings,'Reuniões de '+calendarFormatDay(el.dataset.day));return;}
+    if(action==='agenda-calendar-mode'&&['month','week'].includes(el.dataset.mode))ns.calendarMode=el.dataset.mode;
+    if(action==='agenda-calendar-move'&&['-1','1'].includes(el.dataset.step))ns.calendarAnchor=calendarMove(ns.calendarAnchor,ns.calendarMode,Number(el.dataset.step));
+    if(action==='agenda-calendar-today')ns.calendarAnchor=calendarToday();
+    return updateResults();
+   }
    if(action==='apply-filters')return applyFilters();
    if(action==='clear-filters'){captureDrafts();ns.search='';ns.filters={};ns.resultsReady=false;ns.allocationSelection.clear();ns.page=0;return render();}
    if(action==='process-mode'){captureDrafts();ns.processMode=el.dataset.mode;return render();}if(action==='filter-mediator'){captureDrafts();ns.filters.mediador=[el.dataset.id];ns.resultsReady=true;ns.page=0;return render();}if(action==='new')return editRecord();if(action==='edit')return editRecord(r);if(action==='offer-processes'){if(permission('processos')==='negado')return notify('Seu perfil não permite abrir os processos.',true);captureDrafts();ns.people=await query('processos',{catalogo_pessoas:true});return editOfferProcesses(r);}
