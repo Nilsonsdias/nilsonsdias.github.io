@@ -127,3 +127,6 @@
 
 /* Ações da reunião usam as mesmas permissões e comandos da lista. */
 .agenda-detail-controls{display:flex;gap:9px;flex-wrap:wrap;padding-top:6px}.agenda-actions-notice{margin:20px 0 8px;font-size:11px}.agenda-dialog-footer{border-top:1px solid var(--line);padding-top:16px}.agenda-meeting-dialog #nead-edit-form{margin-top:20px}.agenda-meeting-dialog .calendar-detail:last-of-type{border-bottom:0;margin-bottom:0}.agenda-meeting-dialog button:disabled{opacity:.55;cursor:wait}
+
+/* Seleção de ofertas e agendamento conjunto. */
+.joint-toolbar{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;padding:16px 20px;border-bottom:1px solid var(--line);font-size:12px}.joint-toolbar p{font-size:11px;color:var(--muted);margin:5px 0 0}.joint-dialog{max-width:760px}.joint-dialog h3{font-size:14px;margin:18px 0 10px}.joint-dialog #joint-form{margin-top:20px}.joint-dialog [hidden]{display:none!important}.joint-dialog #joint-error,.joint-dialog #joint-confirm-error{color:#a34234;line-height:1.7}.joint-offers{font-size:12px;line-height:1.8;padding-left:20px}.joint-dialog button:disabled{opacity:.55;cursor:wait}.joint-dialog .notice{margin-top:18px}.joint-dialog #joint-confirm td{overflow-wrap:anywhere}.joint-dialog .field .section-note{margin-top:5px}
