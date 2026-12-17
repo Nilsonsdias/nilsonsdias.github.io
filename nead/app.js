@@ -1,4 +1,4 @@
-import {installGraduacao} from './graduacao.js?v=20261216-graduacao-1';
+import {installGraduacao} from './graduacao.js?v=20261217-links-salas-1';
 import {installCalendars} from './calendars.js?v=20261216-menu-1';
 import {completeAtaList} from './atas-list.js?v=20261110-consulta-2';
 import {renderDashboards} from './dashboards.js?v=20261216-menu-1';

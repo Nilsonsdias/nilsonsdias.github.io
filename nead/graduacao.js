@@ -1,7 +1,7 @@
 import {escapeHtml as esc} from './model.js';
 import {renderMultiFilter,readMultiFilter} from './multi-filter.js';
 import {graduationService} from './graduacao-service.js?v=20261216-graduacao-1';
-import {BAND_LABELS as labels,BAND_COLORS as colors,normalizeRequest,readDashboardUrl,dashboardUrl,displayName,shortName,shortCourse,percent,displayDate,updatedAt,roomLink,signedOutMarkup,graduationHeader,tooltip} from './graduacao-model.js?v=20261216-graduacao-1';
+import {BAND_LABELS as labels,BAND_COLORS as colors,normalizeRequest,readDashboardUrl,dashboardUrl,displayName,shortName,shortCourse,percent,displayDate,updatedAt,roomLink,signedOutMarkup,graduationHeader,tooltip} from './graduacao-model.js?v=20261217-links-salas-1';
 const filterTitles={mediadores:'Mediador pedagógico',cursos:'Curso',disciplinas:'Disciplina',faixas:'Tempo de espera',periodos:'Período letivo'};
 const sortTitles={nome_aluno:'Aluno',nome_instrutor:'Mediador pedagógico',curso:'Curso',disciplina:'Disciplina / tópico',data_envio:'Enviado em',dias_espera:'Espera',data_encerramento:'Prazo da atividade'};
 export function installGraduacao({state,client,notify,load=graduationService(client),hostWindow=window}){

@@ -6,7 +6,17 @@ export const shortName=value=>{const words=displayName(value).split(' ');return 
 export const percent=(n,total)=>total?Math.round(n/total*100):0;
 export function displayDate(value){const s=String(value||'');return /^\d{4}-\d{2}-\d{2}/.test(s)?s.slice(0,10).split('-').reverse().join('/'):'Sem prazo';}
 export function updatedAt(value){if(!value||Number.isNaN(Date.parse(value)))return 'Atualização não informada';return new Intl.DateTimeFormat('pt-BR',{timeZone:'America/Sao_Paulo',day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit',hour12:false}).format(new Date(value));}
-export function roomLink(value){try{const url=new URL(value);return url.protocol==='https:'&&!url.username&&!url.password?url.href:null;}catch{return null;}}
+export function roomLink(value){
+ if(typeof value!=='string')return null;
+ let address=value.trim();
+ if(!address||/[\u0000-\u001f\u007f\\]/.test(address))return null;
+ if(!/^https:\/\//i.test(address)){
+  // Completar somente dominios validos; textos, caminhos relativos e outros protocolos continuam bloqueados.
+  if(!/^(?:\/\/)?(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}(?::\d{1,5})?(?:[/?#]|$)/i.test(address))return null;
+  address=address.startsWith('//')?'https:'+address:'https://'+address;
+ }
+ try{const url=new URL(address);return url.protocol==='https:'&&!url.username&&!url.password?url.href:null;}catch{return null;}
+}
 export function assertReport(r){
  if(!r||!Number.isSafeInteger(r.total)||r.total<0||!Array.isArray(r.faixas)||r.faixas.length!==4||r.faixas.some(n=>!Number.isSafeInteger(n)||n<0)||r.faixas.reduce((a,b)=>a+b,0)!==r.total||r.vencidas!==r.faixas[3])throw Error('Os totais recebidos não conferem. Tente de novo.');
  for(const key of ['mediadores','cursos','meses']){
